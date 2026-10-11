@@ -58,6 +58,8 @@ namespace La360sLcd
         void Loop()
         {
             DateTime lastOpenTry = DateTime.MinValue;
+            DateTime lastSensorRead = DateTime.MinValue;
+            SensorData data = new SensorData();
             int appliedBrightness = -1;
             while (running)
             {
@@ -103,7 +105,12 @@ namespace La360sLcd
                     bool landscape = s.Rotation == 90 || s.Rotation == 270;
                     background.Load(s.BackgroundPath, landscape ? 320 : 240, landscape ? 240 : 320);
 
-                    SensorData data = sensors.Read();
+                    // sensors change once a second; animated backgrounds may redraw much faster than that
+                    if ((DateTime.Now - lastSensorRead).TotalMilliseconds >= 1000)
+                    {
+                        data = sensors.Read();
+                        lastSensorRead = DateTime.Now;
+                    }
                     st.SensorsFresh = data.Fresh;
 
                     Bitmap frame = Renderer.Compose(s, data, background);
@@ -124,7 +131,7 @@ namespace La360sLcd
                     else if (!data.Fresh && !string.IsNullOrEmpty(sensors.LastError)) st.Message = sensors.LastError;
                     Report(st);
 
-                    int wait = Math.Max(150, s.IntervalMs - (int)st.LastFrameMs);
+                    int wait = Math.Max(5, s.IntervalMs - (int)st.LastFrameMs);
                     Thread.Sleep(wait);
                 }
                 catch (Exception ex)

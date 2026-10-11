@@ -30,6 +30,7 @@ namespace La360sLcd
         public MainForm(bool startMinimized)
         {
             settings = AppSettings.Load();
+            if (!File.Exists(AppSettings.FilePath)) settings.Save();
             allowVisible = !(startMinimized || settings.StartMinimized);
             Text = "LA360S LCD";
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
@@ -114,7 +115,7 @@ namespace La360sLcd
             preview.Size = new Size(366, 366);
             preview.BorderStyle = BorderStyle.FixedSingle;
             Label help = new Label();
-            help.Text = "Changes are saved and applied immediately.\r\nThe screen refreshes about once per second.";
+            help.Text = "Changes are saved and applied immediately.\r\nA full frame reaches the screen in about 25 ms.";
             help.AutoSize = true;
             help.ForeColor = Color.DimGray;
             help.Location = new Point(6, 404);
@@ -139,12 +140,14 @@ namespace La360sLcd
             tbBrightness = Slider(0, 100, 10);
             lblBrightness = new Label(); lblBrightness.AutoSize = true;
             nudInterval = new NumericUpDown();
-            nudInterval.Minimum = 500; nudInterval.Maximum = 10000; nudInterval.Increment = 100; nudInterval.Width = 90;
+            nudInterval.Minimum = 33; nudInterval.Maximum = 10000; nudInterval.Increment = 10; nudInterval.Width = 90;
             nudInterval.ValueChanged += Changed;
+            Label lblIntervalHint = new Label(); lblIntervalHint.AutoSize = true; lblIntervalHint.ForeColor = Color.DimGray;
+            lblIntervalHint.Text = "100 = 10 frames/s (smooth GIFs); 1000 = once a second";
             right.Controls.Add(Group("Screen", Rows(
                 Row("Rotation", cbRotation),
                 Row("Brightness", Pair(tbBrightness, lblBrightness)),
-                Row("Refresh (ms)", nudInterval))));
+                Row("Refresh (ms)", Pair(nudInterval, lblIntervalHint)))));
 
             // Content
             FlowLayoutPanel stats = new FlowLayoutPanel();

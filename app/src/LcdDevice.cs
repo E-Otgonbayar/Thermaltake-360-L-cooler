@@ -187,16 +187,15 @@ namespace La360sLcd
             return Command(112, 0, out reply);
         }
 
-        /// <summary>Pushes a full 240x320 image given as raw 24-bit BGR rows (stride 720, 230400 bytes).</summary>
+        /// <summary>
+        /// Pushes a full 240x320 image given as raw 24-bit BGR rows (stride 720, 230400 bytes).
+        /// A frame transfers in about 25 ms; the panel acknowledges each one with a status packet.
+        /// The vendor app only resets the panel's image memory (command 88) when a transfer fails,
+        /// so that is treated purely as error recovery here.
+        /// </summary>
         public bool SendImage(byte[] bgr)
         {
             if (!IsOpen) { LastError = "screen not open"; return false; }
-            for (int i = 0; i < 50; i++)
-            {
-                byte[] s = ReadStatus(100);
-                if (s == null || s.Length < 3 || s[2] != 0x60) break;   // 0x60 = busy
-                Thread.Sleep(1);
-            }
             int frames = (bgr.Length + 479) / 480;
             byte[] buf = new byte[frames * 512];
             for (int i = 0; i < frames; i++)
@@ -210,13 +209,21 @@ namespace La360sLcd
                 int len = Math.Min(480, bgr.Length - i * 480);
                 Array.Copy(bgr, i * 480, buf, o + 32, len);
             }
+            if (WriteFrames(buf)) { ReadStatus(50); return true; }
             byte[] reply;
-            if (!Command(88, 0, out reply)) return false;   // reset image memory
+            Command(88, 0, out reply);   // recovery: reset image memory, then retry once
             Thread.Sleep(300);
+            if (!WriteFrames(buf)) return false;
+            ReadStatus(50);
+            return true;
+        }
+
+        bool WriteFrames(byte[] buf)
+        {
             int off = 0;
             while (off < buf.Length)
             {
-                int sz = Math.Min(4096, buf.Length - off);
+                int sz = Math.Min(16384, buf.Length - off);
                 if (!Write(buf, off, sz)) return false;
                 off += sz;
             }

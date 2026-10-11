@@ -28,7 +28,7 @@ namespace La360sLcd
 
         public AppSettings()
         {
-            Rotation = 90; Brightness = 80; IntervalMs = 1000; Fahrenheit = false;
+            Rotation = 90; Brightness = 80; IntervalMs = 100; Fahrenheit = false;
             ShowCpuTemp = true; ShowCpuLoad = true; ShowCpuFan = true; ShowCpuPower = true; ShowGpu = true; ShowRam = true; ShowClock = true;
             BackgroundPath = ""; BackgroundDim = 50; AccentColor = "#50DCFF"; FontScale = 100;
             CloseToTray = true; StartMinimized = false; SamplerPath = SensorSource.DefaultSamplerPath;
@@ -63,7 +63,7 @@ namespace La360sLcd
         {
             if (Rotation != 0 && Rotation != 90 && Rotation != 180 && Rotation != 270) Rotation = 0;
             Brightness = Math.Max(0, Math.Min(100, Brightness));
-            IntervalMs = Math.Max(500, Math.Min(10000, IntervalMs));
+            IntervalMs = Math.Max(33, Math.Min(10000, IntervalMs));
             BackgroundDim = Math.Max(0, Math.Min(100, BackgroundDim));
             FontScale = Math.Max(60, Math.Min(160, FontScale));
             if (BackgroundPath == null) BackgroundPath = "";

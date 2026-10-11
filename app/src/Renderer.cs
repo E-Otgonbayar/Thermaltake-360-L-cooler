@@ -49,7 +49,7 @@ namespace La360sLcd
                         for (int i = 0; i < count && i * 4 + 3 < pi.Value.Length; i++) frameDelays[i] = BitConverter.ToInt32(pi.Value, i * 4) * 10;
                     }
                     catch (Exception) { }
-                    if (count > 80) count = 80;
+                    if (count > 300) count = 300;
                     for (int i = 0; i < count; i++)
                     {
                         if (count > 1) img.SelectActiveFrame(dim, i);

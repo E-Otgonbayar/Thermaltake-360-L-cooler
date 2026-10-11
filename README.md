@@ -18,7 +18,8 @@ A small Windows application (tray icon + settings window) with a live preview of
 - rotation (0/90/180/270), brightness, refresh interval
 - which stats to show: CPU temperature (colour-coded), CPU load bar, CPU fan RPM, CPU power,
   GPU temperature/load, RAM, clock; °C or °F; text size; accent colour
-- a background picture (PNG/JPG/BMP) or an **animated GIF** behind the stats, with a darkening slider
+- a background picture (PNG/JPG/BMP) or an **animated GIF** behind the stats, with a darkening
+  slider; the refresh interval goes down to ~30 ms, so GIFs play at their natural speed
 - "Start with Windows" (registers a logon task running as administrator), start minimized,
   close-to-tray; pause/resume from the tray menu
 
@@ -71,8 +72,11 @@ Recovered by decompiling TURZX's official app (dnSpy) and verified on the hardwa
   `86` rotation, `56` stop video.
 - **Image:** raw 24-bit BGR (GDI+ `Format24bppRgb`, 240x320, stride 720) cut into 480-byte
   slices; each slice goes in a 512-byte frame `AA 55 00 … [10]=02 [11..12]=frame index
-  (1-based, big-endian) … [31]=BB` with the pixels at offset 32. 480 frames per image,
-  written in 4096-byte chunks (about 0.15 s per full frame, so ~5 fps is the practical ceiling).
+  (1-based, big-endian) … [31]=BB` with the pixels at offset 32. 480 frames per image.
+  A full image transfers in about 25 ms and the panel answers with a status packet
+  (`CC 55 62 …`), so 20–30 updates per second are possible. Command `88` (reset image memory,
+  then wait 300 ms) is only needed as error recovery after a failed transfer — sending it before
+  every image, as an early version of this project did, costs 0.3 s per frame for nothing.
 
 The sibling Ingenic-based TURZX panels (`1cbe:xxxx`) use a different protocol that is
 documented by the [turing-smart-screen-python](https://github.com/mathoudebine/turing-smart-screen-python)
