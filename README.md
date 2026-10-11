@@ -6,48 +6,57 @@ Live CPU/GPU stats on the 2.4" pump-head screen of a Thermaltake **LA360-S ARGB 
 
 Thermaltake's "TT SEGMENT LCD" software only talks to a different screen module (HID,
 vendor `0x5131`), and TURZX's own app ships no 240x320 theme, so this unit stayed on the boot
-logo forever. This script drives the panel directly over WinUSB and pushes a rendered image
+logo forever. This project drives the panel directly over WinUSB and pushes a rendered image
 about once per second.
 
-![layout](https://img.shields.io/badge/screen-240x320-blue) ![platform](https://img.shields.io/badge/Windows-10%2F11-lightgrey)
+![screen](https://img.shields.io/badge/screen-240x320-blue) ![platform](https://img.shields.io/badge/Windows-10%2F11-lightgrey)
 
-## What it shows
+## The app: `LA360S-LCD.exe`
 
-CPU temperature (Tctl/Tdie, colour-coded), CPU load with a bar, CPU fan RPM (the header the
-AIO is plugged into), CPU package power, GPU temperature and load, RAM usage, and the clock.
-Portrait and landscape layouts are included; rotation is a live setting.
+A small Windows application (tray icon + settings window) with a live preview of the screen and:
 
-## Requirements
+- rotation (0/90/180/270), brightness, refresh interval
+- which stats to show: CPU temperature (colour-coded), CPU load bar, CPU fan RPM, CPU power,
+  GPU temperature/load, RAM, clock; °C or °F; text size; accent colour
+- a background picture (PNG/JPG/BMP) or an **animated GIF** behind the stats, with a darkening slider
+- "Start with Windows" (registers a logon task running as administrator), start minimized,
+  close-to-tray; pause/resume from the tray menu
 
-- Windows 10/11, Windows PowerShell 5.1 (built in).
+Settings are saved to `settings.json` next to the exe and applied immediately.
+
+### Requirements
+
+- Windows 10/11 (uses the .NET Framework 4.8 that is part of Windows — nothing to install).
 - The screen's USB lead on a motherboard USB 2.0 header. Windows binds it to WinUSB
   automatically; no driver install.
 - **Sensor source:** Thermaltake's *TT SEGMENT LCD Software* must be installed
-  (download from thermaltake.com/pages/downloads). The script does not use that app; it only
-  launches the HWiNFO-SDK sampler bundled inside it
-  (`...\resources\main\SDK\VC#\SystemInfos\vs2008\bin\Release\SystemInfos.exe`), which
-  publishes sensor JSON to `%TEMP%\TT_SEGMENT_LCD_SERIES.bin` every second. That sampler
-  needs administrator rights, which is why the scheduled task runs elevated.
+  (thermaltake.com/pages/downloads). The app does not use that program itself; it only launches
+  the HWiNFO-SDK sampler bundled inside it
+  (`...\resources\main\SDK\VC#\SystemInfos\vs2008\bin\Release\SystemInfos.exe`), which publishes
+  sensor JSON to `%TEMP%\TT_SEGMENT_LCD_SERIES.bin` every second. That sampler needs administrator
+  rights, which is why the app runs elevated.
 
-## Install
+### Install
 
-1. Copy this folder somewhere permanent (for example `Documents\LA360S-LCD`).
-2. Right-click `install_task.ps1` → *Run with PowerShell* (it asks for elevation) — or from an
-   elevated PowerShell: `powershell -ExecutionPolicy Bypass -File .\install_task.ps1`.
-   This registers the scheduled task **"LA360S LCD Monitor"** (at logon, highest privileges,
-   auto-restart) and starts it.
-3. The screen should switch from the Thermaltake logo to live stats within a few seconds.
+1. Build (see below) or copy `LA360S-LCD.exe` somewhere permanent (e.g. `Documents\LA360S-LCD`).
+2. Run it, accept the elevation prompt, tick **Start with Windows**. Done.
 
-To remove: `Unregister-ScheduledTask -TaskName 'LA360S LCD Monitor' -Confirm:$false`.
+### Build from source
 
-## Configuration
+No SDK needed — `app\build.ps1` uses the C# compiler that ships with Windows:
 
-| Setting | Where | Notes |
-|---|---|---|
-| Rotation | `rotate.txt` next to the script: `0`, `90`, `180` or `270` | Re-read every second; 90/270 use the landscape layout. |
-| Brightness | `-Brightness 0..100` argument of the task action (default 80) | Edit in Task Scheduler or re-run the installer after changing `install_task.ps1`. |
-| Refresh | `-IntervalMs` (default 1000) | One frame takes ~0.5 s to transfer. |
-| Log | `lcd_monitor.log` next to the script | Trimmed automatically at 1 MB. |
+```powershell
+powershell -ExecutionPolicy Bypass -File .\app\build.ps1
+```
+
+Sources are in `app\src` (C# 5, WinForms): `LcdDevice.cs` (USB protocol), `Sensors.cs`,
+`Renderer.cs`, `Engine.cs`, `MainForm.cs`, `StartupTask.cs`, `Settings.cs`, `Program.cs`.
+
+## The script version (`lcd_monitor.ps1`)
+
+The original PowerShell implementation is kept for reference and for headless use; `install_task.ps1`
+registers it as a logon task. Rotation for the script comes from `rotate.txt`. Use either the app
+or the script, not both — only one program can hold the screen open.
 
 ## How it talks to the screen (for the curious)
 
@@ -63,7 +72,7 @@ Recovered by decompiling TURZX's official app (dnSpy) and verified on the hardwa
 - **Image:** raw 24-bit BGR (GDI+ `Format24bppRgb`, 240x320, stride 720) cut into 480-byte
   slices; each slice goes in a 512-byte frame `AA 55 00 … [10]=02 [11..12]=frame index
   (1-based, big-endian) … [31]=BB` with the pixels at offset 32. 480 frames per image,
-  written in 4096-byte chunks.
+  written in 4096-byte chunks (about 0.15 s per full frame, so ~5 fps is the practical ceiling).
 
 The sibling Ingenic-based TURZX panels (`1cbe:xxxx`) use a different protocol that is
 documented by the [turing-smart-screen-python](https://github.com/mathoudebine/turing-smart-screen-python)
