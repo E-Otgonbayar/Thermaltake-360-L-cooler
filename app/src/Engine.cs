@@ -51,6 +51,7 @@ namespace La360sLcd
         {
             running = false;
             if (thread != null) thread.Join(4000);
+            device.ResetPanel();   // leave the panel idle so a warm reboot cannot wedge it
             device.Close();
             background.Dispose();
         }
@@ -90,6 +91,7 @@ namespace La360sLcd
                         if (path == null) device.LastError = "screen not found (is its USB lead on a motherboard USB 2.0 header?)";
                         else if (device.Open(path))
                         {
+                            device.ResetPanel();
                             device.Start();
                             device.SetBrightness(s.Brightness);
                             appliedBrightness = s.Brightness;

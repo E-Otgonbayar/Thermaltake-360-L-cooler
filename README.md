@@ -77,6 +77,12 @@ Recovered by decompiling TURZX's official app (dnSpy) and verified on the hardwa
   (`CC 55 62 …`), so 20–30 updates per second are possible. Command `88` (reset image memory,
   then wait 300 ms) is only needed as error recovery after a failed transfer — sending it before
   every image, as an early version of this project did, costs 0.3 s per frame for nothing.
+- **Warm-reboot trap:** the USB header's 5 V never drops across a restart, so the panel's
+  firmware survives it. If the PC restarts while the panel is mid-stream, the firmware wedges:
+  it still replies to commands and acks every image with `CC 55 62`, but keeps showing its boot
+  logo, and only cutting power at the PSU recovers it. The app therefore quiesces the panel
+  (stop video `56`, reset image memory `88`, settle 300 ms) when Windows signals a
+  shutdown/restart, and runs the same sequence whenever it opens the panel.
 
 The sibling Ingenic-based TURZX panels (`1cbe:xxxx`) use a different protocol that is
 documented by the [turing-smart-screen-python](https://github.com/mathoudebine/turing-smart-screen-python)

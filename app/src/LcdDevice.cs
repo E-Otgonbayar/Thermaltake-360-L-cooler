@@ -188,6 +188,22 @@ namespace La360sLcd
         }
 
         /// <summary>
+        /// Puts the panel into a clean idle state: stop video, reset image memory, settle.
+        /// Needed both after opening (the panel may have been left dirty by a crash) and
+        /// before the PC restarts — a warm reboot never cuts the USB header's 5 V, and
+        /// firmware caught mid-stream keeps showing its boot logo while still acking
+        /// frames, recoverable only by cutting power at the PSU.
+        /// </summary>
+        public void ResetPanel()
+        {
+            if (!IsOpen) return;
+            byte[] reply;
+            Command(56, 0, out reply);
+            Command(88, 0, out reply);
+            Thread.Sleep(300);
+        }
+
+        /// <summary>
         /// Pushes a full 240x320 image given as raw 24-bit BGR rows (stride 720, 230400 bytes).
         /// A frame transfers in about 25 ms; the panel acknowledges each one with a status packet.
         /// The vendor app only resets the panel's image memory (command 88) when a transfer fails,

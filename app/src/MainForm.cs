@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace La360sLcd
 {
@@ -47,6 +48,15 @@ namespace La360sLcd
             engine.FrameRendered += OnFrame;
             engine.StatusChanged += OnStatus;
             engine.Start(settings);
+            // FormClosing never fires when the window was never shown (no handle), so a
+            // restart would kill the process mid-stream and wedge the panel's firmware.
+            SystemEvents.SessionEnding += OnSessionEnding;
+        }
+
+        void OnSessionEnding(object sender, SessionEndingEventArgs e)
+        {
+            exiting = true;
+            engine.Stop();
         }
 
         protected override void SetVisibleCore(bool value)
@@ -62,6 +72,7 @@ namespace La360sLcd
                 HideToTray();
                 return;
             }
+            SystemEvents.SessionEnding -= OnSessionEnding;
             engine.Stop();
             if (tray != null) tray.Visible = false;
             base.OnFormClosing(e);
